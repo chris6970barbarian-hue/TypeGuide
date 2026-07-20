@@ -1,6 +1,7 @@
 "use client";
 
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { dailyTexts, difficultyLabels, type DailyDifficulty, type DailyLanguage, type DailyText } from "./daily-content";
 
 type Finger =
   | "左小指"
@@ -37,11 +38,23 @@ type Session = {
   mistakes: Record<string, number>;
 };
 
+type DailySession = {
+  id: string;
+  textId: string;
+  title: string;
+  language: DailyLanguage;
+  date: string;
+  speed: number;
+  accuracy: number;
+  duration: number;
+};
+
 type Progress = {
   schemaVersion: 1;
   unlockedIndex: number;
   bestScores: Record<string, number>;
   sessions: Session[];
+  dailySessions: DailySession[];
   onboardingDone: boolean;
   soundOn: boolean;
 };
@@ -636,6 +649,7 @@ const defaultProgress: Progress = {
   unlockedIndex: 0,
   bestScores: {},
   sessions: [],
+  dailySessions: [],
   onboardingDone: false,
   soundOn: true,
 };
@@ -644,6 +658,7 @@ function normalizeProgress(value: unknown): Progress {
   if (!value || typeof value !== "object") return defaultProgress;
   const source = value as Partial<Progress>;
   const knownLessonIds = new Set(lessons.map((lesson) => lesson.id));
+  const knownDailyTextIds = new Set(dailyTexts.map((text) => text.id));
   const bestScores = Object.fromEntries(
     Object.entries(source.bestScores || {})
       .filter(([id, score]) => knownLessonIds.has(id) && typeof score === "number" && Number.isFinite(score))
@@ -658,6 +673,19 @@ function normalizeProgress(value: unknown): Progress {
         typeof session.wpm === "number" &&
         typeof session.accuracy === "number" &&
         typeof session.score === "number" &&
+        typeof session.duration === "number",
+      )).slice(0, 200)
+    : [];
+  const dailySessions = Array.isArray(source.dailySessions)
+    ? source.dailySessions.filter((session): session is DailySession => Boolean(
+        session &&
+        typeof session.id === "string" &&
+        knownDailyTextIds.has(session.textId) &&
+        typeof session.title === "string" &&
+        (session.language === "zh" || session.language === "en") &&
+        typeof session.date === "string" &&
+        typeof session.speed === "number" &&
+        typeof session.accuracy === "number" &&
         typeof session.duration === "number",
       )).slice(0, 200)
     : [];
@@ -679,6 +707,7 @@ function normalizeProgress(value: unknown): Progress {
     ),
     bestScores,
     sessions,
+    dailySessions,
     onboardingDone: source.onboardingDone === true,
     soundOn: source.soundOn !== false,
   };
@@ -695,12 +724,18 @@ function mergeProgress(current: Progress, incoming: Progress): Progress {
   )
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 200);
+  const dailySessions = Array.from(
+    new Map([...current.dailySessions, ...incoming.dailySessions].map((session) => [session.id, session])).values(),
+  )
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 200);
 
   return normalizeProgress({
     schemaVersion: 1,
     unlockedIndex: Math.max(current.unlockedIndex, incoming.unlockedIndex),
     bestScores,
     sessions,
+    dailySessions,
     onboardingDone: current.onboardingDone || incoming.onboardingDone,
     soundOn: current.soundOn,
   });
@@ -751,7 +786,7 @@ function activeDays(sessions: Session[]) {
 export default function Home() {
   const [progress, setProgress] = useState<Progress>(defaultProgress);
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<"map" | "practice" | "stats">("map");
+  const [view, setView] = useState<"map" | "practice" | "library" | "reading" | "stats">("map");
   const [activeLessonIndex, setActiveLessonIndex] = useState(0);
   const [onboardingStep, setOnboardingStep] = useState(0);
   const [showGuide, setShowGuide] = useState(false);
@@ -766,7 +801,17 @@ export default function Home() {
   const [result, setResult] = useState<Session | null>(null);
   const [notice, setNotice] = useState("");
   const [resetArmed, setResetArmed] = useState(false);
+  const [dailyLanguage, setDailyLanguage] = useState<DailyLanguage>("zh");
+  const [dailyDifficulty, setDailyDifficulty] = useState<"all" | DailyDifficulty>("all");
+  const [activeDailyTextId, setActiveDailyTextId] = useState(dailyTexts[0].id);
+  const [dailyInput, setDailyInput] = useState("");
+  const [dailyAttempts, setDailyAttempts] = useState(0);
+  const [dailyCorrect, setDailyCorrect] = useState(0);
+  const [dailyStartedAt, setDailyStartedAt] = useState<number | null>(null);
+  const [dailyNow, setDailyNow] = useState(Date.now());
+  const [dailyResult, setDailyResult] = useState<DailySession | null>(null);
   const practiceRef = useRef<HTMLDivElement>(null);
+  const dailyInputRef = useRef<HTMLTextAreaElement>(null);
   const importProgressRef = useRef<HTMLInputElement>(null);
   const soundContextRef = useRef<AudioContext | null>(null);
 
@@ -779,6 +824,16 @@ export default function Home() {
   const currentBaseKey = baseKeyFor(currentChar);
   const currentFingerClass = currentChar === " " ? "space" : fingerForKey[currentBaseKey] || "space";
   const currentFingerName = currentChar === " " ? "拇指" : fingerNames[currentFingerClass] || lesson.finger;
+  const dailyText = dailyTexts.find((text) => text.id === activeDailyTextId) || dailyTexts[0];
+  const sameLanguageTexts = dailyTexts.filter((text) => text.language === dailyText.language);
+  const dailyTextIndex = sameLanguageTexts.findIndex((text) => text.id === dailyText.id);
+  const nextDailyText = sameLanguageTexts[(dailyTextIndex + 1) % sameLanguageTexts.length];
+  const dailyElapsedSeconds = dailyStartedAt ? Math.max(1, (dailyNow - dailyStartedAt) / 1000) : 0;
+  const dailyLiveAccuracy = dailyAttempts ? Math.round((dailyCorrect / dailyAttempts) * 100) : 100;
+  const dailyLiveSpeed = dailyStartedAt
+    ? Math.max(0, Math.round((dailyCorrect / (dailyText.language === "zh" ? 1 : 5)) / (dailyElapsedSeconds / 60)))
+    : 0;
+  const dailyProgressPercent = Math.round((dailyInput.length / dailyText.content.length) * 100);
 
   useEffect(() => {
     const restore = (raw: string | null) => {
@@ -818,6 +873,12 @@ export default function Home() {
     const timer = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(timer);
   }, [startedAt, result]);
+
+  useEffect(() => {
+    if (!dailyStartedAt || dailyResult) return;
+    const timer = window.setInterval(() => setDailyNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, [dailyStartedAt, dailyResult]);
 
   const playTone = useCallback((kind: "ok" | "bad" | "done") => {
     if (!progress.soundOn) return;
@@ -869,6 +930,79 @@ export default function Home() {
     setStartedAt(null);
     setResult(null);
     window.setTimeout(() => practiceRef.current?.focus(), 100);
+  };
+
+  const resetDailyPractice = () => {
+    setDailyInput("");
+    setDailyAttempts(0);
+    setDailyCorrect(0);
+    setDailyStartedAt(null);
+    setDailyResult(null);
+    window.setTimeout(() => dailyInputRef.current?.focus(), 60);
+  };
+
+  const openDailyPractice = (text: DailyText) => {
+    setActiveDailyTextId(text.id);
+    setView("reading");
+    setDailyInput("");
+    setDailyAttempts(0);
+    setDailyCorrect(0);
+    setDailyStartedAt(null);
+    setDailyResult(null);
+    window.setTimeout(() => dailyInputRef.current?.focus(), 100);
+  };
+
+  const finishDailyPractice = (finalAttempts: number, finalCorrect: number, beganAt: number) => {
+    const duration = Math.max(1, (Date.now() - beganAt) / 1000);
+    const accuracy = Math.round((finalCorrect / Math.max(finalAttempts, 1)) * 100);
+    const characterUnits = dailyText.language === "zh"
+      ? dailyText.content.replace(/\s/g, "").length
+      : dailyText.content.length / 5;
+    const speed = Math.max(1, Math.round(characterUnits / (duration / 60)));
+    const session: DailySession = {
+      id: `${Date.now()}-${dailyText.id}`,
+      textId: dailyText.id,
+      title: dailyText.title,
+      language: dailyText.language,
+      date: new Date().toISOString(),
+      speed,
+      accuracy,
+      duration: Math.round(duration),
+    };
+    setDailyResult(session);
+    setProgress((old) => ({
+      ...old,
+      dailySessions: [session, ...old.dailySessions].slice(0, 200),
+    }));
+    playTone("done");
+  };
+
+  const onDailyInputChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    if (dailyResult) return;
+    const nextValue = event.target.value.slice(0, dailyText.content.length);
+    const beganAt = dailyStartedAt || Date.now();
+    if (!dailyStartedAt && nextValue.length > 0) {
+      setDailyStartedAt(beganAt);
+      setDailyNow(beganAt);
+    }
+
+    let addedAttempts = 0;
+    let addedCorrect = 0;
+    if (nextValue.length > dailyInput.length) {
+      for (let index = dailyInput.length; index < nextValue.length; index += 1) {
+        addedAttempts += 1;
+        if (nextValue[index] === dailyText.content[index]) addedCorrect += 1;
+      }
+    }
+
+    const nextAttempts = dailyAttempts + addedAttempts;
+    const nextCorrect = dailyCorrect + addedCorrect;
+    setDailyInput(nextValue);
+    setDailyAttempts(nextAttempts);
+    setDailyCorrect(nextCorrect);
+    if (nextValue === dailyText.content) {
+      finishDailyPractice(nextAttempts, nextCorrect, beganAt);
+    }
   };
 
   const finishRound = useCallback((finalCorrect: number, finalAttempts: number, finalMistakes: Record<string, number>, beganAt: number) => {
@@ -949,6 +1083,19 @@ export default function Home() {
     return { totalMinutes, bestWpm, avgAccuracy, completed, streak: activeDays(sessions) };
   }, [progress]);
 
+  const filteredDailyTexts = useMemo(() => dailyTexts.filter((text) => (
+    text.language === dailyLanguage && (dailyDifficulty === "all" || text.difficulty === dailyDifficulty)
+  )), [dailyDifficulty, dailyLanguage]);
+
+  const dailyStats = useMemo(() => {
+    const sessions = progress.dailySessions;
+    return {
+      completed: new Set(sessions.map((session) => session.textId)).size,
+      sessions: sessions.length,
+      totalMinutes: Math.round(sessions.reduce((sum, session) => sum + session.duration, 0) / 60),
+    };
+  }, [progress.dailySessions]);
+
   const weakestKeys = useMemo(() => {
     const totals: Record<string, number> = {};
     progress.sessions.forEach((session) => {
@@ -993,7 +1140,7 @@ export default function Home() {
       if (!source || typeof source !== "object") throw new Error("Invalid progress file");
       const incoming = normalizeProgress(source);
       setProgress((current) => mergeProgress(current, incoming));
-      setNotice(`同步完成：已合并 ${incoming.sessions.length} 条练习明细和全部最好成绩。`);
+      setNotice(`同步完成：已合并 ${incoming.sessions.length} 条主线记录、${incoming.dailySessions.length} 条长文记录和全部最好成绩。`);
       window.setTimeout(() => setNotice(""), 4200);
     } catch {
       setNotice("这个文件不是有效的小芽打字进度，请重新选择导出的 JSON 文件。");
@@ -1048,6 +1195,7 @@ export default function Home() {
         </button>
         <nav aria-label="主导航">
           <button className={view === "map" ? "active" : ""} onClick={() => setView("map")}><span>⌘</span>课程地图</button>
+          <button className={view === "library" || view === "reading" ? "active" : ""} onClick={() => setView("library")}><span>📖</span>每日长文</button>
           <button className={view === "stats" ? "active" : ""} onClick={() => setView("stats")}><span>↗</span>成长记录</button>
         </nav>
         <div className="header-actions">
@@ -1122,6 +1270,166 @@ export default function Home() {
             <div className="tiny-keys"><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd className="bump">F</kbd><span /><kbd className="bump">J</kbd><kbd>K</kbd><kbd>L</kbd><kbd>;</kbd></div>
             <p>食指摸住 F、J 的凸点，手腕放平，肩膀放松。</p>
           </aside>
+        </section>
+      )}
+
+      {view === "library" && (
+        <section className="daily-library">
+          <div className="daily-hero">
+            <div>
+              <p className="eyebrow">独立日常练习</p>
+              <h1>每天读一个小故事，练一段长文字</h1>
+              <p>这里不影响主线解锁。可以自由选择中文或英文，从简单句子慢慢练到完整童话。</p>
+            </div>
+            <div className="daily-summary">
+              <div><strong>{dailyStats.completed}</strong><span>/ {dailyTexts.length}</span><small>读过的文章</small></div>
+              <div><strong>{dailyStats.sessions}</strong><span>次</span><small>长文练习</small></div>
+              <div><strong>{dailyStats.totalMinutes}</strong><span>分钟</span><small>累计时间</small></div>
+            </div>
+          </div>
+
+          <div className="daily-toolbar">
+            <div className="language-tabs" aria-label="文章语言">
+              <button className={dailyLanguage === "zh" ? "active" : ""} onClick={() => setDailyLanguage("zh")}>中文故事</button>
+              <button className={dailyLanguage === "en" ? "active" : ""} onClick={() => setDailyLanguage("en")}>English Stories</button>
+            </div>
+            <div className="difficulty-tabs" aria-label="文章难度">
+              <button className={dailyDifficulty === "all" ? "active" : ""} onClick={() => setDailyDifficulty("all")}>全部</button>
+              {([1, 2, 3, 4] as DailyDifficulty[]).map((level) => (
+                <button key={level} className={dailyDifficulty === level ? "active" : ""} onClick={() => setDailyDifficulty(level)}>{level} 级</button>
+              ))}
+            </div>
+          </div>
+
+          <div className="daily-grid">
+            {filteredDailyTexts.map((text) => {
+              const records = progress.dailySessions.filter((session) => session.textId === text.id);
+              const bestSpeed = records.length ? Math.max(...records.map((session) => session.speed)) : 0;
+              const bestAccuracy = records.length ? Math.max(...records.map((session) => session.accuracy)) : 0;
+              const length = text.language === "zh"
+                ? text.content.replace(/\s/g, "").length
+                : text.content.trim().split(/\s+/).length;
+              return (
+                <article className={`daily-card level-${text.difficulty}`} key={text.id}>
+                  <div className="daily-card-top">
+                    <span className="daily-kind">{text.kind}</span>
+                    <span className="daily-level">{difficultyLabels[text.difficulty]}</span>
+                  </div>
+                  <div className="story-mark">{text.language === "zh" ? "文" : "Aa"}</div>
+                  <h2>{text.title}</h2>
+                  <p>{text.subtitle}</p>
+                  <div className="daily-meta">
+                    <span>约 {text.minutes} 分钟</span>
+                    <span>{length} {text.language === "zh" ? "字" : "词"}</span>
+                    <span>目标 {text.targetSpeed} {text.language === "zh" ? "字/分" : "WPM"}</span>
+                  </div>
+                  {records.length ? (
+                    <div className="daily-best"><span>已练 {records.length} 次</span><strong>{bestSpeed} {text.language === "zh" ? "字/分" : "WPM"}</strong><small>最高准确率 {bestAccuracy}%</small></div>
+                  ) : <div className="daily-best empty"><span>还没有练过</span><small>随时开始，不需要解锁</small></div>}
+                  <button onClick={() => openDailyPractice(text)}>{records.length ? "再读一次 →" : "开始练习 →"}</button>
+                </article>
+              );
+            })}
+          </div>
+
+          <article className="daily-history">
+            <div className="card-title"><div><p className="eyebrow">独立记录</p><h2>最近的长文练习</h2></div><span>不会影响主线星级</span></div>
+            {progress.dailySessions.length ? (
+              <div className="daily-history-list">
+                {progress.dailySessions.slice(0, 6).map((session) => (
+                  <div key={session.id}>
+                    <span className="history-language">{session.language === "zh" ? "中" : "EN"}</span>
+                    <span><strong>{session.title}</strong><small>{new Date(session.date).toLocaleString("zh-CN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></span>
+                    <span><strong>{session.speed}</strong><small>{session.language === "zh" ? "字/分" : "WPM"}</small></span>
+                    <span><strong>{session.accuracy}%</strong><small>准确率</small></span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="history-empty">完成第一篇长文后，这里会保存独立的练习记录。</p>}
+          </article>
+        </section>
+      )}
+
+      {view === "reading" && (
+        <section className="reading-view">
+          <div className="reading-head">
+            <button className="back-button" onClick={() => setView("library")}>← 返回故事书架</button>
+            <div className="reading-title">
+              <span>{dailyText.language === "zh" ? "中文" : "English"} · {difficultyLabels[dailyText.difficulty]}</span>
+              <h1>{dailyText.title}</h1>
+              <p>{dailyText.subtitle}</p>
+            </div>
+            <div className="reading-metrics">
+              <div><small>速度</small><strong>{dailyLiveSpeed}</strong><span>{dailyText.language === "zh" ? "字/分" : "WPM"}</span></div>
+              <div><small>准确率</small><strong className={dailyLiveAccuracy < 85 ? "warn" : ""}>{dailyLiveAccuracy}</strong><span>%</span></div>
+              <div><small>完成</small><strong>{dailyProgressPercent}</strong><span>%</span></div>
+            </div>
+          </div>
+
+          <div className="reading-layout">
+            <article className="reading-paper">
+              <div className="reading-paper-head">
+                <span>{dailyText.kind}</span>
+                <span>禁止粘贴 · 可以退格修改</span>
+              </div>
+              <p className={`reading-copy ${dailyText.language}`} lang={dailyText.language === "zh" ? "zh-CN" : "en"}>
+                {Array.from(dailyText.content).map((character, index) => (
+                  <span key={`${index}-${character}`} className={
+                    index < dailyInput.length
+                      ? dailyInput[index] === character ? "typed-correct" : "typed-wrong"
+                      : index === dailyInput.length ? "typing-caret" : ""
+                  }>{character}</span>
+                ))}
+              </p>
+              <div className="reading-progress"><span style={{ width: `${dailyProgressPercent}%` }} /></div>
+            </article>
+
+            <aside className="reading-input-card">
+              <p className="eyebrow">在这里输入</p>
+              <h2>{dailyText.language === "zh" ? "使用中文输入法，照着上文输入" : "Type the story exactly as shown"}</h2>
+              <p>{dailyText.language === "zh" ? "标点也要一致。输入法组词时不用着急。" : "Capital letters, spaces, and punctuation all count."}</p>
+              <textarea
+                ref={dailyInputRef}
+                value={dailyInput}
+                onChange={onDailyInputChange}
+                onPaste={(event) => {
+                  event.preventDefault();
+                  setNotice("长文练习不能粘贴，请慢慢输入。");
+                  window.setTimeout(() => setNotice(""), 2400);
+                }}
+                placeholder={dailyText.language === "zh" ? "从第一句话开始输入…" : "Start with the first sentence…"}
+                aria-label={`${dailyText.title}输入区`}
+                spellCheck={false}
+                disabled={Boolean(dailyResult)}
+              />
+              <div className="reading-actions">
+                <span>{dailyInput.length} / {dailyText.content.length}</span>
+                <button onClick={resetDailyPractice}>重新开始</button>
+                <button onClick={() => openDailyPractice(nextDailyText)}>换一篇</button>
+              </div>
+            </aside>
+          </div>
+
+          {dailyResult && (
+            <div className="result-overlay" role="dialog" aria-modal="true" aria-label="长文练习结果">
+              <div className="result-card daily-result-card">
+                <span className="result-badge">长文练习完成</span>
+                <p className="eyebrow">{dailyText.title}</p>
+                <h2>{dailyResult.speed}<small>{dailyText.language === "zh" ? "字/分" : "WPM"}</small></h2>
+                <p className="daily-result-message">完整输入了一篇故事。主线进度没有变化，这次成绩已经单独保存。</p>
+                <div className="result-grid">
+                  <div><span>准确率</span><strong>{dailyResult.accuracy}%</strong><small>越稳越好</small></div>
+                  <div><span>练习时长</span><strong>{Math.max(1, Math.round(dailyResult.duration / 60))}</strong><small>分钟</small></div>
+                  <div><span>完成字数</span><strong>{dailyText.content.length}</strong><small>{dailyText.language === "zh" ? "字符" : "characters"}</small></div>
+                </div>
+                <div className="result-actions">
+                  <button onClick={resetDailyPractice} className="secondary">再练一次</button>
+                  <button onClick={() => setView("library")} className="secondary">返回书架</button>
+                  <button onClick={() => openDailyPractice(nextDailyText)} className="primary">下一篇 →</button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
