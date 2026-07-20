@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Finger =
   | "左小指"
@@ -684,6 +684,28 @@ function normalizeProgress(value: unknown): Progress {
   };
 }
 
+function mergeProgress(current: Progress, incoming: Progress): Progress {
+  const bestScores = { ...current.bestScores };
+  Object.entries(incoming.bestScores).forEach(([lessonId, score]) => {
+    bestScores[lessonId] = Math.max(bestScores[lessonId] || 0, score);
+  });
+
+  const sessions = Array.from(
+    new Map([...current.sessions, ...incoming.sessions].map((session) => [session.id, session])).values(),
+  )
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 200);
+
+  return normalizeProgress({
+    schemaVersion: 1,
+    unlockedIndex: Math.max(current.unlockedIndex, incoming.unlockedIndex),
+    bestScores,
+    sessions,
+    onboardingDone: current.onboardingDone || incoming.onboardingDone,
+    soundOn: current.soundOn,
+  });
+}
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
@@ -745,6 +767,7 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [resetArmed, setResetArmed] = useState(false);
   const practiceRef = useRef<HTMLDivElement>(null);
+  const importProgressRef = useRef<HTMLInputElement>(null);
   const soundContextRef = useRef<AudioContext | null>(null);
 
   const lesson = lessons[activeLessonIndex];
@@ -937,6 +960,46 @@ export default function Home() {
   }, [progress.sessions]);
 
   const toggleSound = () => setProgress((old) => ({ ...old, soundOn: !old.soundOn }));
+
+  const exportProgress = () => {
+    const payload = {
+      app: "xiaoya-typing",
+      exportedAt: new Date().toISOString(),
+      progress,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `小芽打字进度-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    setNotice("完整学习记录已导出。请在 Vercel 网站的成长记录中导入这个文件。");
+    window.setTimeout(() => setNotice(""), 4200);
+  };
+
+  const importProgress = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    try {
+      const parsed = JSON.parse(await file.text()) as unknown;
+      const source = parsed && typeof parsed === "object" && "progress" in parsed
+        ? (parsed as { progress: unknown }).progress
+        : parsed;
+      if (!source || typeof source !== "object") throw new Error("Invalid progress file");
+      const incoming = normalizeProgress(source);
+      setProgress((current) => mergeProgress(current, incoming));
+      setNotice(`同步完成：已合并 ${incoming.sessions.length} 条练习明细和全部最好成绩。`);
+      window.setTimeout(() => setNotice(""), 4200);
+    } catch {
+      setNotice("这个文件不是有效的小芽打字进度，请重新选择导出的 JSON 文件。");
+      window.setTimeout(() => setNotice(""), 4200);
+    }
+  };
 
   const resetProgress = () => {
     if (!resetArmed) {
@@ -1156,9 +1219,22 @@ export default function Home() {
       {view === "stats" && (
         <section className="stats-view">
           <div className="stats-heading">
-            <div><p className="eyebrow">成长记录</p><h1>每一次慢慢变好，都算数</h1><p>数据只保存在这台电脑的浏览器里，不会上传。</p></div>
+            <div><p className="eyebrow">成长记录</p><h1>每一次慢慢变好，都算数</h1><p>数据保存在当前浏览器；可以用进度文件在 localhost、Vercel 和其他设备之间迁移。</p></div>
             <button className={`reset-button ${resetArmed ? "armed" : ""}`} onClick={resetProgress}>{resetArmed ? "再点一次确认清空" : "清空学习记录"}</button>
           </div>
+          <article className="transfer-card">
+            <span className="transfer-icon">↔</span>
+            <div>
+              <p className="eyebrow">进度迁移</p>
+              <h2>把 localhost 的完整记录带到 Vercel</h2>
+              <p>先在本地网站导出，再到线上网站导入。课程成绩、解锁进度、练习次数和易错键都会合并，不会覆盖更好的成绩。</p>
+            </div>
+            <div className="transfer-actions">
+              <button className="secondary" onClick={exportProgress}>导出完整记录</button>
+              <button className="primary" onClick={() => importProgressRef.current?.click()}>导入并合并</button>
+              <input ref={importProgressRef} className="file-input" type="file" accept="application/json,.json" onChange={importProgress} aria-label="选择小芽打字进度文件" />
+            </div>
+          </article>
           <div className="stat-cards">
             <article><span className="stat-icon orange">◷</span><small>累计练习</small><strong>{stats.totalMinutes}</strong><em>分钟</em><p>短时高频最有效</p></article>
             <article><span className="stat-icon green">⌁</span><small>最好速度</small><strong>{stats.bestWpm}</strong><em>WPM</em><p>先稳，再快</p></article>

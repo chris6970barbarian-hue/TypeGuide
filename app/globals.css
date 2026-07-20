@@ -204,6 +204,14 @@ button.secondary { border: 1px solid var(--line); background: white; }
 .stats-heading { align-items: end; }
 .reset-button { border: 1px solid #e6cdc8; background: #fffaf8; color: #b65e50; padding: 9px 13px; border-radius: 10px; font-size: 10px; cursor: pointer; }
 .reset-button.armed { color: white; background: #c95d4d; border-color: #c95d4d; }
+.transfer-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; margin-bottom: 18px; padding: 18px 20px; border: 1px solid #cfe2da; border-radius: 18px; background: linear-gradient(135deg, #f3faf7, #fffdf8); box-shadow: 0 10px 30px rgba(37,51,46,.04); }
+.transfer-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: #dcefe7; color: var(--green-dark); font-size: 20px; font-weight: 850; }
+.transfer-card .eyebrow { margin: 0 0 3px; }
+.transfer-card h2 { margin: 0; font-size: 16px; }
+.transfer-card > div > p:last-child { margin: 5px 0 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
+.transfer-actions { display: flex; gap: 8px; }
+.transfer-actions button { border-radius: 10px; padding: 10px 13px; font-size: 10px; font-weight: 750; cursor: pointer; white-space: nowrap; }
+.file-input { display: none; }
 .stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 18px; }
 .stat-cards article { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; position: relative; box-shadow: 0 10px 30px rgba(37,51,46,.04); }
 .stat-icon { width: 33px; height: 33px; border-radius: 10px; display: grid; place-items: center; float: right; font-weight: 850; }
@@ -302,6 +310,8 @@ button.secondary { border: 1px solid var(--line); background: white; }
   .finger-chip { grid-column: 3; grid-row: 1 / 4; }
   .coach-rule { display: none; }
   .stats-grid { grid-template-columns: 1fr; }
+  .transfer-card { grid-template-columns: auto 1fr; }
+  .transfer-actions { grid-column: 1 / -1; justify-content: flex-end; }
   .map-sidecard { grid-template-columns: 120px 1fr; }
   .map-sidecard > p:last-child { grid-column: 1 / -1; justify-self: start; }
 }
@@ -335,6 +345,10 @@ button.secondary { border: 1px solid var(--line); background: white; }
   .result-actions { flex-wrap: wrap; }
   .stat-cards { grid-template-columns: 1fr 1fr; }
   .stats-heading .reset-button { margin-top: 18px; }
+  .transfer-card { grid-template-columns: 1fr; }
+  .transfer-icon { display: none; }
+  .transfer-actions { grid-column: auto; justify-content: stretch; }
+  .transfer-actions button { flex: 1; }
   .history-table { overflow-x: auto; }
   .history-row { min-width: 630px; }
   .onboarding-card { grid-template-columns: 1fr; min-height: 0; max-height: 92vh; overflow-y: auto; }

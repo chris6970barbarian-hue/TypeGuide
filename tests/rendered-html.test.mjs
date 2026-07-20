@@ -23,6 +23,11 @@ test("includes the complete beginner curriculum and durable progress memory", as
   assert.match(page, /window\.localStorage\.getItem/);
   assert.match(page, /window\.localStorage\.setItem/);
   assert.match(page, /window\.addEventListener\("storage"/);
+  assert.match(page, /function mergeProgress/);
+  assert.match(page, /const exportProgress/);
+  assert.match(page, /const importProgress/);
+  assert.match(page, /导出完整记录/);
+  assert.match(page, /导入并合并/);
   assert.match(page, /score >= 70/);
   assert.match(page, /accuracyPoints.*\* 72/);
   assert.match(page, /mistakes: Record<string, number>/);
