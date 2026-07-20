@@ -55,6 +55,12 @@ const stages = [
   { id: 4, name: "下排山谷", short: "下排", color: "#65a6e8", note: "稳定够到下排按键" },
   { id: 5, name: "单词小镇", short: "单词", color: "#9b7de5", note: "组合、空格与大写" },
   { id: 6, name: "句子星球", short: "实战", color: "#ec6ea7", note: "节奏、标点与综合挑战" },
+  { id: 7, name: "数字高塔", short: "数字", color: "#e08b55", note: "不看键盘找到数字行" },
+  { id: 8, name: "符号工坊", short: "符号", color: "#d96b70", note: "Shift 与常用符号组合" },
+  { id: 9, name: "连击训练场", short: "连击", color: "#4eaaa0", note: "高频组合与双手交替" },
+  { id: 10, name: "拼音花园", short: "拼音", color: "#5d9a68", note: "为中文输入练熟拼音键位" },
+  { id: 11, name: "实用文本", short: "应用", color: "#5e84c5", note: "日期、邮箱与网址输入" },
+  { id: 12, name: "耐力远征", short: "长文", color: "#865fb7", note: "长段落、专注与稳定巡航" },
 ];
 
 const lessons: Lesson[] = [
@@ -306,15 +312,294 @@ const lessons: Lesson[] = [
     ],
     tip: "这是综合测验。先确保准确，再用稳定的节奏完成整段文字。",
   },
+  {
+    id: "number-index",
+    stage: 7,
+    title: "食指数塔",
+    subtitle: "认识 4、5、6、7",
+    keys: ["4", "5", "6", "7"],
+    finger: "左食指",
+    targetWpm: 14,
+    drills: ["45 67 54 76", "4567 7654 4567", "44 55 66 77 4567"],
+    tip: "食指从 F、J 向上伸到数字行。左食指负责 4、5，右食指负责 6、7。",
+  },
+  {
+    id: "number-middle",
+    stage: 7,
+    title: "中指数字",
+    subtitle: "认识 3 和 8",
+    keys: ["3", "8", "4", "7"],
+    finger: "左中指",
+    targetWpm: 15,
+    drills: ["38 83 37 48", "3388 3838 8833", "3 4 7 8 3478"],
+    tip: "左中指从 D 够到 3，右中指从 K 够到 8。按完马上回到中排。",
+  },
+  {
+    id: "number-edges",
+    stage: 7,
+    title: "数字边界",
+    subtitle: "认识 1、2、9、0",
+    keys: ["1", "2", "9", "0"],
+    finger: "左小指",
+    targetWpm: 16,
+    drills: ["12 90 21 09", "1209 9021 1290", "11 22 99 00 1029"],
+    tip: "数字行两端距离最远。小指负责 1、0，无名指负责 2、9，手腕保持平直。",
+  },
+  {
+    id: "number-flow",
+    stage: 7,
+    title: "数字巡航",
+    subtitle: "十个数字混合输入",
+    keys: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    finger: "右小指",
+    targetWpm: 18,
+    drills: ["12345 67890", "2026 0720 1845", "31415 92653 58979"],
+    tip: "不要让整只手追着数字跑。每输入一小组，就回到 F、J 重新定位。",
+  },
+  {
+    id: "question-exclaim",
+    stage: 8,
+    title: "提问与感叹",
+    subtitle: "认识 ? 和 !",
+    keys: ["?", "!"],
+    finger: "右小指",
+    targetWpm: 17,
+    drills: ["yes? no! why?", "Ready? Go! Again!", "Is it clear? Yes, it is!"],
+    tip: "按住与字符相反侧的 Shift：问号用左 Shift 配合右小指，感叹号用右 Shift 配合左小指。",
+  },
+  {
+    id: "quotes-colon",
+    stage: 8,
+    title: "对话标点",
+    subtitle: "引号、冒号与撇号",
+    keys: ["'", "\"", ":", ";"],
+    finger: "右小指",
+    targetWpm: 18,
+    drills: ["I'm ready; let's go.", "She said: \"Keep going.\"", "It's 8:30; don't be late."],
+    tip: "冒号、分号、引号和撇号都由右小指负责。需要上档符号时配合左 Shift。",
+  },
+  {
+    id: "dash-equals",
+    stage: 8,
+    title: "连接符号",
+    subtitle: "连字符、等号与加号",
+    keys: ["-", "_", "=", "+"],
+    finger: "右小指",
+    targetWpm: 18,
+    drills: ["well-known = familiar", "8 + 7 = 15", "step-by-step = steady"],
+    tip: "减号和等号位于数字行右侧。小指向右上方伸，按完回到分号。",
+  },
+  {
+    id: "brackets-at",
+    stage: 8,
+    title: "成对符号",
+    subtitle: "括号、@ 与斜杠",
+    keys: ["(", ")", "@", "/"],
+    finger: "右小指",
+    targetWpm: 19,
+    drills: ["(focus) + practice", "name@example.com", "day/night (24/7)"],
+    tip: "成对符号要看清左右顺序。输入 @ 时用右 Shift 配合左无名指。",
+  },
+  {
+    id: "common-pairs",
+    stage: 9,
+    title: "高频字母对",
+    subtitle: "th、he、in、er 连击",
+    keys: ["t", "h", "e", "i", "n", "r"],
+    finger: "双手拇指",
+    targetWpm: 21,
+    drills: ["th he in er an re", "the then there here", "think learn enter inner"],
+    tip: "把常见字母对看成一个动作，不要在两个字母之间停顿。",
+  },
+  {
+    id: "hand-switch",
+    stage: 9,
+    title: "左右接力",
+    subtitle: "让双手轮流工作",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 22,
+    drills: ["read jump type kind", "quiet hands move well", "left and right take turns"],
+    tip: "双手交替时保持同样的力度，避免一只手抢跑、另一只手等待。",
+  },
+  {
+    id: "contractions",
+    stage: 9,
+    title: "缩写连读",
+    subtitle: "撇号不打断节奏",
+    keys: ["'"],
+    finger: "右小指",
+    targetWpm: 23,
+    drills: ["I'm you're we're they're", "don't can't won't isn't", "We'll keep going; it's easy."],
+    tip: "撇号也是单词的一部分。右小指轻点后，其他手指继续下一个字母。",
+  },
+  {
+    id: "speed-bursts",
+    stage: 9,
+    title: "短程加速",
+    subtitle: "三次短冲刺",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 25,
+    drills: ["quick hands, calm mind", "type light and stay bright", "fast is useful when accuracy stays high"],
+    tip: "只在熟悉的短句上加速。发现错误增多，就立刻回到稳定节奏。",
+  },
+  {
+    id: "pinyin-initials",
+    stage: 10,
+    title: "声母热身",
+    subtitle: "双手找到常用声母",
+    keys: ["b", "p", "m", "f", "d", "t", "n", "l"],
+    finger: "双手拇指",
+    targetWpm: 22,
+    drills: ["ba pa ma fa", "da ta na la", "bo po mo fo de te ne le"],
+    tip: "这里练的是拼音键位，不需要切换中文输入法。先把声母打得清楚均匀。",
+  },
+  {
+    id: "pinyin-finals",
+    stage: 10,
+    title: "韵母花环",
+    subtitle: "复韵母与鼻韵母",
+    keys: ["a", "o", "e", "i", "u", "n", "g"],
+    finger: "双手拇指",
+    targetWpm: 23,
+    drills: ["ai ei ui ao ou iu", "an en in un ang eng ing ong", "iao uai ian uan uang iong"],
+    tip: "眼睛一次看完整个音节，让手指连续完成，不要逐个字母念。",
+  },
+  {
+    id: "pinyin-phrases",
+    stage: 10,
+    title: "词组拼音",
+    subtitle: "常用词组连贯输入",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 24,
+    drills: ["zao shang hao", "jin tian hen kai xin", "wo men yi qi xue xi"],
+    tip: "每个音节之间按一次空格。保持拼音完整，不要为了速度漏字母。",
+  },
+  {
+    id: "pinyin-sentence",
+    stage: 10,
+    title: "拼音长句",
+    subtitle: "为中文输入建立节奏",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 26,
+    drills: ["wo xi huan mei tian lian xi da zi", "zhun que bi su du geng zhong yao", "shuang shou fang song yan jing kan ping mu"],
+    tip: "这是中文输入前的键位训练。熟练后，在日常输入法里会更容易连续选词。",
+  },
+  {
+    id: "dates-time",
+    stage: 11,
+    title: "日期与时间",
+    subtitle: "数字和标点混合",
+    keys: ["0", "1", "2", "-", ":"],
+    finger: "右小指",
+    targetWpm: 21,
+    drills: ["2026-07-20", "08:30 12:45 21:15", "2026-08-01 at 09:00"],
+    tip: "数字和标点切换时，先看完整小组，再一次输入，不要边找边猜。",
+  },
+  {
+    id: "email-address",
+    stage: 11,
+    title: "邮箱地址",
+    subtitle: "@、句点与连续字母",
+    keys: ["@", "."],
+    finger: "左无名指",
+    targetWpm: 22,
+    drills: ["hello@example.com", "mia.study@school.org", "type.guide2026@example.com"],
+    tip: "邮箱不能多空格。输入完成后从头检查用户名、@ 和域名三部分。",
+  },
+  {
+    id: "web-address",
+    stage: 11,
+    title: "网址路径",
+    subtitle: "点、斜杠和连字符",
+    keys: [".", "/", "-"],
+    finger: "右小指",
+    targetWpm: 23,
+    drills: ["www.example.com", "example.com/type-guide", "learn.example.org/day-12"],
+    tip: "网址里的标点没有空格。把域名和路径分成两段看，会更不容易漏字符。",
+  },
+  {
+    id: "useful-note",
+    stage: 11,
+    title: "实用便签",
+    subtitle: "像真实记录一样输入",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 25,
+    drills: ["Meet at 8:30; bring 2 books.", "Task #1: practice for 10 minutes.", "Email Mia before 2026-08-01."],
+    tip: "实用文本的信息密度更高。数字、大小写和标点都要准确，完成后再整体检查。",
+  },
+  {
+    id: "endurance-calm",
+    stage: 12,
+    title: "轻松起步",
+    subtitle: "连续输入一段完整文字",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 24,
+    drills: [
+      "Good typing feels quiet and steady. My shoulders stay relaxed, my eyes look ahead, and every finger returns home after it moves.",
+      "A smooth rhythm is more useful than a short burst of speed. I breathe, read ahead, and let each word arrive at its own pace.",
+    ],
+    tip: "长文开始时刻意慢一点。找到舒服的节奏后再自然提速。",
+  },
+  {
+    id: "endurance-story",
+    stage: 12,
+    title: "故事接力",
+    subtitle: "跨句保持节奏",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 26,
+    drills: [
+      "Mia opens the old wooden box and finds a tiny silver key. A note says, \"Look where the morning light first touches the room.\"",
+      "The rain stops just before sunset. We put on our shoes, follow the bright path, and count seven birds flying home.",
+    ],
+    tip: "句号是微小的休息点。看清下一句开头，再继续输入。",
+  },
+  {
+    id: "endurance-focus",
+    stage: 12,
+    title: "专注巡航",
+    subtitle: "处理数字与符号变化",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 28,
+    drills: [
+      "On day 12, I practiced for 10 minutes and reached 28 WPM with 96% accuracy. Small, careful steps made the difference.",
+      "Plan A: type slowly for 2 minutes. Plan B: raise the speed by 3 WPM, but only if accuracy stays above 92%.",
+    ],
+    tip: "遇到数字和符号不要慌。速度短暂下降没关系，准确输入后再恢复节奏。",
+  },
+  {
+    id: "final-expedition",
+    stage: 12,
+    title: "远征终点",
+    subtitle: "完成 46 关综合挑战",
+    keys: ["all"],
+    finger: "双手拇指",
+    targetWpm: 30,
+    drills: [
+      "Typing is now a tool I can trust. I know where the letters, numbers, and symbols live; I can write useful notes, enter web addresses, and keep a steady rhythm through a long paragraph.",
+      "Accuracy built the path, practice strengthened my hands, and patience helped me move faster. This is not the end: every message I type will make the skill feel more natural.",
+    ],
+    tip: "这是整套课程的综合挑战。把重点放在稳定、准确和放松上，完成后仍可以回来刷新三星。",
+  },
 ];
 
 const keyboardRows = [
+  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="],
   ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-  ["a", "s", "d", "f", "g", "h", "j", "k", "l", ";"],
-  ["z", "x", "c", "v", "b", "n", "m", ",", "."],
+  ["a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'"],
+  ["z", "x", "c", "v", "b", "n", "m", ",", ".", "/"],
 ];
 
 const fingerForKey: Record<string, string> = {
+  "1": "lp", "2": "lr", "3": "lm", "4": "li", "5": "li",
+  "6": "ri", "7": "ri", "8": "rm", "9": "rr", "0": "rp", "-": "rp", "=": "rp",
   q: "lp", a: "lp", z: "lp",
   w: "lr", s: "lr", x: "lr",
   e: "lm", d: "lm", c: "lm",
@@ -322,8 +607,29 @@ const fingerForKey: Record<string, string> = {
   y: "ri", h: "ri", n: "ri", u: "ri", j: "ri", m: "ri",
   i: "rm", k: "rm", ",": "rm",
   o: "rr", l: "rr", ".": "rr",
-  p: "rp", ";": "rp",
+  p: "rp", ";": "rp", "'": "rp", "/": "rp",
 };
+
+const shiftedKeyBase: Record<string, string> = {
+  "!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6",
+  "&": "7", "*": "8", "(": "9", ")": "0", "_": "-", "+": "=",
+  ":": ";", "\"": "'", "<": ",", ">": ".", "?": "/",
+};
+
+const keyLabels: Record<string, string> = {
+  "1": "1!", "2": "2@", "3": "3#", "4": "4$", "5": "5%", "6": "6^",
+  "7": "7&", "8": "8*", "9": "9(", "0": "0)", "-": "-_", "=": "=+",
+  ";": ";:", "'": "'\"", ",": ",<", ".": ".>", "/": "/?",
+};
+
+const fingerNames: Record<string, string> = {
+  lp: "左小指", lr: "左无名指", lm: "左中指", li: "左食指",
+  ri: "右食指", rm: "右中指", rr: "右无名指", rp: "右小指",
+};
+
+function baseKeyFor(character: string) {
+  return shiftedKeyBase[character] || character.toLowerCase();
+}
 
 const defaultProgress: Progress = {
   schemaVersion: 1,
@@ -355,13 +661,19 @@ function normalizeProgress(value: unknown): Progress {
         typeof session.duration === "number",
       )).slice(0, 200)
     : [];
+  const storedUnlockedIndex =
+    typeof source.unlockedIndex === "number" && Number.isFinite(source.unlockedIndex)
+      ? Math.round(source.unlockedIndex)
+      : 0;
+  const furthestCompletedIndex = lessons.reduce(
+    (furthest, lesson, index) => (bestScores[lesson.id] >= 70 ? index : furthest),
+    -1,
+  );
 
   return {
     schemaVersion: 1,
     unlockedIndex: clamp(
-      typeof source.unlockedIndex === "number" && Number.isFinite(source.unlockedIndex)
-        ? Math.round(source.unlockedIndex)
-        : 0,
+      Math.max(storedUnlockedIndex, furthestCompletedIndex + 1),
       0,
       lessons.length - 1,
     ),
@@ -441,6 +753,9 @@ export default function Home() {
   const liveAccuracy = attempts ? Math.round((correct / attempts) * 100) : 100;
   const liveWpm = startedAt ? Math.max(0, Math.round((correct / 5) / (elapsedSeconds / 60))) : 0;
   const currentChar = target[typed.length] || "";
+  const currentBaseKey = baseKeyFor(currentChar);
+  const currentFingerClass = currentChar === " " ? "space" : fingerForKey[currentBaseKey] || "space";
+  const currentFingerName = currentChar === " " ? "拇指" : fingerNames[currentFingerClass] || lesson.finger;
 
   useEffect(() => {
     const restore = (raw: string | null) => {
@@ -765,7 +1080,7 @@ export default function Home() {
               <p className="eyebrow">小芽提醒你</p>
               <h2>{currentChar === " " ? "按一下空格" : currentChar ? `找到 ${currentChar.toUpperCase()}` : "准备好了吗？"}</h2>
               <p>{lesson.tip}</p>
-              <div className="finger-chip"><span className={`finger-dot ${fingerForKey[currentChar.toLowerCase()] || "space"}`} />{currentChar === " " ? "拇指" : lesson.finger}</div>
+              <div className="finger-chip"><span className={`finger-dot ${currentFingerClass}`} />{currentFingerName}</div>
               <div className="coach-rule"><span>过关目标</span><strong>70 分</strong><small>准确率至少 80% 更稳</small></div>
             </aside>
 
@@ -795,8 +1110,8 @@ export default function Home() {
                 {keyboardRows.map((row, rowIndex) => (
                   <div className={`key-row row-${rowIndex}`} key={row.join("")}>
                     {row.map((key) => (
-                      <kbd key={key} className={`${fingerForKey[key]} ${currentChar.toLowerCase() === key ? "target-key" : ""} ${key === "f" || key === "j" ? "home-key" : ""}`}>
-                        {key === ";" ? ";" : key.toUpperCase()}
+                      <kbd key={key} className={`${fingerForKey[key]} ${currentBaseKey === key ? "target-key" : ""} ${key === "f" || key === "j" ? "home-key" : ""}`}>
+                        {keyLabels[key] || key.toUpperCase()}
                         {(key === "f" || key === "j") && <i />}
                       </kbd>
                     ))}

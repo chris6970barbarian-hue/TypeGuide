@@ -12,10 +12,14 @@ test("includes the complete beginner curriculum and durable progress memory", as
   ]);
 
   const lessonDefinitions = page.match(/id: "[a-z-]+",\n\s+stage:/g) ?? [];
-  assert.equal(lessonDefinitions.length, 22);
+  assert.equal(lessonDefinitions.length, 46);
   assert.match(page, /const STORAGE_KEY = "sprout-type-progress-v1"/);
   assert.match(page, /schemaVersion: 1/);
   assert.match(page, /function normalizeProgress/);
+  assert.match(page, /furthestCompletedIndex \+ 1/);
+  assert.match(page, /id: "number-index"/);
+  assert.match(page, /id: "pinyin-sentence"/);
+  assert.match(page, /id: "final-expedition"/);
   assert.match(page, /window\.localStorage\.getItem/);
   assert.match(page, /window\.localStorage\.setItem/);
   assert.match(page, /window\.addEventListener\("storage"/);
