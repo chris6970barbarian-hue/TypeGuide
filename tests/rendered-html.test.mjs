@@ -31,6 +31,11 @@ test("includes the complete beginner curriculum and durable progress memory", as
   assert.match(page, /const importProgress/);
   assert.match(page, /dailySessions: DailySession\[\]/);
   assert.match(page, /openDailyPractice/);
+  assert.match(page, /dailyIsComposingRef/);
+  assert.match(page, /onCompositionStart=\{onDailyCompositionStart\}/);
+  assert.match(page, /onCompositionEnd=\{onDailyCompositionEnd\}/);
+  assert.match(page, /if \(!dailyIsComposingRef\.current\) commitDailyInput\(rawValue\)/);
+  assert.doesNotMatch(page, /event\.target\.value\.slice\(0, dailyText\.content\.length\)/);
   assert.match(page, /每日长文/);
   assert.match(page, /中文故事/);
   assert.match(page, /English Stories/);

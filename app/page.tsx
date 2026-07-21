@@ -805,6 +805,7 @@ export default function Home() {
   const [dailyDifficulty, setDailyDifficulty] = useState<"all" | DailyDifficulty>("all");
   const [activeDailyTextId, setActiveDailyTextId] = useState(dailyTexts[0].id);
   const [dailyInput, setDailyInput] = useState("");
+  const [dailyCommittedInput, setDailyCommittedInput] = useState("");
   const [dailyAttempts, setDailyAttempts] = useState(0);
   const [dailyCorrect, setDailyCorrect] = useState(0);
   const [dailyStartedAt, setDailyStartedAt] = useState<number | null>(null);
@@ -812,6 +813,11 @@ export default function Home() {
   const [dailyResult, setDailyResult] = useState<DailySession | null>(null);
   const practiceRef = useRef<HTMLDivElement>(null);
   const dailyInputRef = useRef<HTMLTextAreaElement>(null);
+  const dailyCommittedInputRef = useRef("");
+  const dailyAttemptsRef = useRef(0);
+  const dailyCorrectRef = useRef(0);
+  const dailyStartedAtRef = useRef<number | null>(null);
+  const dailyIsComposingRef = useRef(false);
   const importProgressRef = useRef<HTMLInputElement>(null);
   const soundContextRef = useRef<AudioContext | null>(null);
 
@@ -833,7 +839,7 @@ export default function Home() {
   const dailyLiveSpeed = dailyStartedAt
     ? Math.max(0, Math.round((dailyCorrect / (dailyText.language === "zh" ? 1 : 5)) / (dailyElapsedSeconds / 60)))
     : 0;
-  const dailyProgressPercent = Math.round((dailyInput.length / dailyText.content.length) * 100);
+  const dailyProgressPercent = Math.round((dailyCommittedInput.length / dailyText.content.length) * 100);
 
   useEffect(() => {
     const restore = (raw: string | null) => {
@@ -933,7 +939,13 @@ export default function Home() {
   };
 
   const resetDailyPractice = () => {
+    dailyCommittedInputRef.current = "";
+    dailyAttemptsRef.current = 0;
+    dailyCorrectRef.current = 0;
+    dailyStartedAtRef.current = null;
+    dailyIsComposingRef.current = false;
     setDailyInput("");
+    setDailyCommittedInput("");
     setDailyAttempts(0);
     setDailyCorrect(0);
     setDailyStartedAt(null);
@@ -942,9 +954,15 @@ export default function Home() {
   };
 
   const openDailyPractice = (text: DailyText) => {
+    dailyCommittedInputRef.current = "";
+    dailyAttemptsRef.current = 0;
+    dailyCorrectRef.current = 0;
+    dailyStartedAtRef.current = null;
+    dailyIsComposingRef.current = false;
     setActiveDailyTextId(text.id);
     setView("reading");
     setDailyInput("");
+    setDailyCommittedInput("");
     setDailyAttempts(0);
     setDailyCorrect(0);
     setDailyStartedAt(null);
@@ -977,32 +995,62 @@ export default function Home() {
     playTone("done");
   };
 
-  const onDailyInputChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+  const commitDailyInput = (rawValue: string) => {
     if (dailyResult) return;
-    const nextValue = event.target.value.slice(0, dailyText.content.length);
-    const beganAt = dailyStartedAt || Date.now();
-    if (!dailyStartedAt && nextValue.length > 0) {
+    const nextValue = rawValue.slice(0, dailyText.content.length);
+    const previousValue = dailyCommittedInputRef.current;
+    const beganAt = dailyStartedAtRef.current || Date.now();
+    if (!dailyStartedAtRef.current && nextValue.length > 0) {
+      dailyStartedAtRef.current = beganAt;
       setDailyStartedAt(beganAt);
       setDailyNow(beganAt);
     }
 
+    let commonPrefixLength = 0;
+    while (
+      commonPrefixLength < previousValue.length &&
+      commonPrefixLength < nextValue.length &&
+      previousValue[commonPrefixLength] === nextValue[commonPrefixLength]
+    ) {
+      commonPrefixLength += 1;
+    }
+
     let addedAttempts = 0;
     let addedCorrect = 0;
-    if (nextValue.length > dailyInput.length) {
-      for (let index = dailyInput.length; index < nextValue.length; index += 1) {
+    if (nextValue.length >= previousValue.length) {
+      for (let index = commonPrefixLength; index < nextValue.length; index += 1) {
         addedAttempts += 1;
         if (nextValue[index] === dailyText.content[index]) addedCorrect += 1;
       }
     }
 
-    const nextAttempts = dailyAttempts + addedAttempts;
-    const nextCorrect = dailyCorrect + addedCorrect;
+    const nextAttempts = dailyAttemptsRef.current + addedAttempts;
+    const nextCorrect = dailyCorrectRef.current + addedCorrect;
+    dailyCommittedInputRef.current = nextValue;
+    dailyAttemptsRef.current = nextAttempts;
+    dailyCorrectRef.current = nextCorrect;
     setDailyInput(nextValue);
+    setDailyCommittedInput(nextValue);
     setDailyAttempts(nextAttempts);
     setDailyCorrect(nextCorrect);
     if (nextValue === dailyText.content) {
       finishDailyPractice(nextAttempts, nextCorrect, beganAt);
     }
+  };
+
+  const onDailyInputChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    const rawValue = event.target.value;
+    setDailyInput(rawValue);
+    if (!dailyIsComposingRef.current) commitDailyInput(rawValue);
+  };
+
+  const onDailyCompositionStart = () => {
+    dailyIsComposingRef.current = true;
+  };
+
+  const onDailyCompositionEnd = (event: React.CompositionEvent<HTMLTextAreaElement>) => {
+    dailyIsComposingRef.current = false;
+    commitDailyInput(event.currentTarget.value);
   };
 
   const finishRound = useCallback((finalCorrect: number, finalAttempts: number, finalMistakes: Record<string, number>, beganAt: number) => {
@@ -1375,9 +1423,9 @@ export default function Home() {
               <p className={`reading-copy ${dailyText.language}`} lang={dailyText.language === "zh" ? "zh-CN" : "en"}>
                 {Array.from(dailyText.content).map((character, index) => (
                   <span key={`${index}-${character}`} className={
-                    index < dailyInput.length
-                      ? dailyInput[index] === character ? "typed-correct" : "typed-wrong"
-                      : index === dailyInput.length ? "typing-caret" : ""
+                    index < dailyCommittedInput.length
+                      ? dailyCommittedInput[index] === character ? "typed-correct" : "typed-wrong"
+                      : index === dailyCommittedInput.length ? "typing-caret" : ""
                   }>{character}</span>
                 ))}
               </p>
@@ -1392,6 +1440,8 @@ export default function Home() {
                 ref={dailyInputRef}
                 value={dailyInput}
                 onChange={onDailyInputChange}
+                onCompositionStart={onDailyCompositionStart}
+                onCompositionEnd={onDailyCompositionEnd}
                 onPaste={(event) => {
                   event.preventDefault();
                   setNotice("长文练习不能粘贴，请慢慢输入。");
@@ -1403,7 +1453,7 @@ export default function Home() {
                 disabled={Boolean(dailyResult)}
               />
               <div className="reading-actions">
-                <span>{dailyInput.length} / {dailyText.content.length}</span>
+                <span>{dailyCommittedInput.length} / {dailyText.content.length}</span>
                 <button onClick={resetDailyPractice}>重新开始</button>
                 <button onClick={() => openDailyPractice(nextDailyText)}>换一篇</button>
               </div>
